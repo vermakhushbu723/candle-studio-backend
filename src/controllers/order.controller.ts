@@ -9,6 +9,7 @@ import { ApiError, escapeRegex, paginate } from '../utils/http.js';
 import { evaluateCoupon } from './coupon.controller.js';
 import { env } from '../config/env.js';
 import { isValidPaymentSignature, razorpay } from '../config/razorpay.js';
+import { background } from '../utils/background.js';
 
 
 type OrderDoc = InstanceType<typeof Order>;
@@ -103,7 +104,7 @@ export async function createOrder(req: Request, res: Response) {
 
   if (!online) {
     await commitStock(order);
-    void notifyOrder(order, 'placed');
+    background(notifyOrder(order, 'placed'));
     return res.status(201).json({ success: true, order: toClientOrder(order) });
   }
 
@@ -172,7 +173,7 @@ export async function markPaid(order: OrderDoc, paymentId: string, via = 'checko
   }
   await order.save();
   await commitStock(order);
-  if (wasPending) void notifyOrder(order, 'paid');
+  if (wasPending) background(notifyOrder(order, 'paid'));
 }
 
 /** Lets the website reopen Razorpay Checkout for an order whose payment was not completed. */
@@ -246,7 +247,7 @@ export async function updateStatus(req: Request, res: Response) {
   // Tell the customer about every real status change
   if (status !== previous) {
     const event: OrderEvent | null = status === 'Order Placed' ? (previous === 'Payment Pending' ? 'placed' : null) : status === 'Payment Pending' ? null : (status as OrderEvent);
-    if (event) void notifyOrder(order, event);
+    if (event) background(notifyOrder(order, event));
   }
   res.json({ success: true, order: toClientOrder(order) });
 }

@@ -13,6 +13,7 @@ import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { emailLayout, mailEnabled, sendMail } from './mail.js';
 import { pushEnabled, sendPush, type PushMessage } from './push.js';
+import { background } from '../utils/background.js';
 
 type OrderDoc = InstanceType<typeof Order>;
 export type OrderEvent = 'placed' | 'paid' | 'Packed' | 'Shipped' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
@@ -107,7 +108,7 @@ export interface Broadcast extends PushMessage {
 /** Sends a marketing message to every opted-in customer. Returns the history record immediately; delivery continues in the background. */
 export async function broadcast(b: Broadcast) {
   const record = await Notification.create({ title: b.title, body: b.body, link: b.link ?? '', image: b.image ?? '', channels: b.channels, trigger: b.trigger ?? 'manual', createdBy: b.createdBy });
-  void (async () => {
+  background((async () => {
     try {
       const customers = await User.find({ role: 'customer', isBlocked: false, notifyOffers: { $ne: false } }).select('+pushTokens email name');
       const stats = { customers: customers.length, pushSent: 0, pushFailed: 0, emailSent: 0, emailFailed: 0 };
@@ -128,7 +129,7 @@ export async function broadcast(b: Broadcast) {
     } catch (e) {
       await Notification.updateOne({ _id: record._id }, { status: 'failed', error: (e as Error).message });
     }
-  })();
+  })());
   return record;
 }
 

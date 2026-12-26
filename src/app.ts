@@ -8,6 +8,7 @@ import { errorHandler, notFound } from './middlewares/error.js';
 import adminRoutes from './routes/admin.routes.js';
 import publicRoutes from './routes/public.routes.js';
 import { razorpayWebhook } from './controllers/webhook.controller.js';
+import { serveUpload } from './controllers/upload.controller.js';
 import { asyncHandler } from './utils/http.js';
 
 export function createApp() {
@@ -20,7 +21,8 @@ export function createApp() {
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       next();
     },
-    express.static(env.uploadDir, { maxAge: '30d', immutable: true, fallthrough: false }),
+    asyncHandler(serveUpload),
+    express.static(env.uploadDir, { maxAge: '30d', immutable: true }),
   );
   app.use(helmet());
   app.use(

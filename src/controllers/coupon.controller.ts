@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { Coupon } from '../models/Engagement.js';
 import { broadcast } from '../services/notify.js';
 import { ApiError } from '../utils/http.js';
+import { background } from '../utils/background.js';
 
 type CouponDoc = InstanceType<typeof Coupon>;
 
@@ -44,11 +45,11 @@ export async function create(req: Request, res: Response) {
   const coupon = await Coupon.create(data);
   if (notify && coupon.isActive) {
     const off = coupon.type === 'percent' ? `${coupon.value}% off` : `₹${coupon.value} off`;
-    void broadcast({
+    background(broadcast({
       title: `${off} with code ${coupon.code} 🎁`,
       body: coupon.description || `Use ${coupon.code} at checkout${coupon.minOrder ? ` on orders above ₹${coupon.minOrder}` : ''}. Valid till ${coupon.expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.`,
       link: '/shop', channels: ['push', 'email'], trigger: 'new-offer', createdBy: req.user?.name,
-    });
+    }));
   }
   res.status(201).json({ success: true, coupon });
 }

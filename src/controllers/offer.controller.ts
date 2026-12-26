@@ -5,6 +5,7 @@ import { Setting, getFollowOffer } from '../models/Setting.js';
 import { sendPush } from '../services/push.js';
 import { ApiError } from '../utils/http.js';
 import { User } from '../models/User.js';
+import { background } from '../utils/background.js';
 
 /**
  * Follow & Save — the footer QR code opens /follow on the website. The customer logs in, opens each of
@@ -151,6 +152,6 @@ export async function reviewClaim(req: Request, res: Response) {
   // Let the customer know on their phone (push is skipped when not configured)
   const user = await User.findById(claim.user).select('+pushTokens');
   const tokens = (user?.pushTokens ?? []).map((t) => t.token);
-  void sendPush(tokens, { title: `Your ${offer.percent}% coupon is ready 🎉`, body: `Thanks for following Jyotessa! Use code ${claim.couponCode} at checkout.`, link: '/follow' }).catch(() => undefined);
+  background(sendPush(tokens, { title: `Your ${offer.percent}% coupon is ready 🎉`, body: `Thanks for following Jyotessa! Use code ${claim.couponCode} at checkout.`, link: '/follow' }).catch(() => undefined));
   res.json({ success: true, message: `Approved — coupon ${claim.couponCode} is now active.` });
 }

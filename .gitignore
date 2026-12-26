@@ -2,3 +2,7 @@ node_modules
 dist
 .env
 uploads
+
+.vercel
+public
+.env.local
